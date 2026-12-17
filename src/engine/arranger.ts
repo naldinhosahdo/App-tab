@@ -30,7 +30,7 @@ import type {
 } from '../types/music';
 import { getPattern, type StylePattern } from './styles';
 
-export const STEPS_PER_MEASURE = 8;
+export const DEFAULT_STEPS_PER_MEASURE = 8;
 
 interface ChordSlot {
   step: number;
@@ -46,6 +46,7 @@ interface Fingering {
 }
 
 interface Ctx {
+  steps: number;
   tuning: number[];
   key: ParsedKey;
   pattern: StylePattern;
@@ -68,10 +69,12 @@ export function arrange(
   meta: { source: ArrangementSource; notes?: string[] } = { source: 'catalogo' },
 ): Arrangement {
   const style = resolveStyle(spec, options);
+  const steps = spec.stepsPerMeasure === 16 ? 16 : DEFAULT_STEPS_PER_MEASURE;
   const ctx: Ctx = {
+    steps,
     tuning: STANDARD_TUNING,
     key: parseKey(spec.key),
-    pattern: getPattern(style, options.difficulty),
+    pattern: getPattern(style, options.difficulty, steps),
     options,
     rng: createRng(hashString(`${normalize(spec.title)}|${style}|${options.difficulty}`)),
     warnings: new Set(meta.notes ?? []),
@@ -110,7 +113,7 @@ export function arrange(
     key: spec.key,
     bpm: spec.bpm,
     timeSignature: [4, 4],
-    stepsPerMeasure: STEPS_PER_MEASURE,
+    stepsPerMeasure: steps,
     tuning: ctx.tuning,
     capo,
     style,
@@ -134,7 +137,7 @@ function parseMeasureChords(text: string, ctx: Ctx): ChordSlot[] {
       ctx.warnings.add(`Acorde não reconhecido: "${symbol}" (ignorado).`);
       return;
     }
-    slots.push({ symbol, chord, step: Math.floor((i * STEPS_PER_MEASURE) / symbols.length) });
+    slots.push({ symbol, chord, step: Math.floor((i * ctx.steps) / symbols.length) });
   });
   if (!slots.length) {
     const tonic = parseChord(ctx.key.minor ? 'Am' : 'C')!;
@@ -311,10 +314,10 @@ function composeMelody(slots: ChordSlot[][], kind: SectionKind, pos: number, ctx
   slots.forEach((measureSlots, m) => {
     const isLast = m === slots.length - 1;
     let onsets: number[];
-    if (isLast) onsets = ctx.options.difficulty === 'facil' ? [0] : [0, 4];
+    if (isLast) onsets = ctx.options.difficulty === 'facil' ? [0] : [0, ctx.steps / 2];
     else onsets = m % 2 === 0 ? rhythmA : rhythmB;
     if (sparse && !isLast) {
-      const even = onsets.filter((s) => s % 2 === 0);
+      const even = onsets.filter((s) => s % (ctx.steps / 4) === 0);
       onsets = even.length ? even : [0];
     }
     const direction = m % 4 === 3 ? -1 : 1;
@@ -325,9 +328,9 @@ function composeMelody(slots: ChordSlot[][], kind: SectionKind, pos: number, ctx
       if (idx > center + 4) idx -= 2;
       if (idx < center - 4) idx += 2;
       idx = Math.max(0, Math.min(pool.length - 1, idx));
-      const strong = step === 0 || step === 4 || isLast;
+      const strong = step % (ctx.steps / 2) === 0 || isLast;
       if (strong) idx = nearestChordTone(pool, idx, chordAt(measureSlots, step).chord.pcs);
-      const next = onsets[i + 1] ?? STEPS_PER_MEASURE;
+      const next = onsets[i + 1] ?? ctx.steps;
       notes.push({ measure: m, step, midi: pool[idx], duration: next - step });
     });
   });
@@ -345,7 +348,7 @@ function arrangeMeasure(
   capo: number,
   ctx: Ctx,
 ): TabNote[] {
-  const { tuning, pattern } = ctx;
+  const { tuning, pattern, steps: STEPS_PER_MEASURE } = ctx;
   const notes: TabNote[] = [];
   const occupied = Array.from({ length: STEPS_PER_MEASURE }, () => new Set<StringNumber>());
   const melodyAt: Array<{ string: StringNumber; midi: number } | undefined> = new Array(STEPS_PER_MEASURE);
@@ -440,7 +443,7 @@ function arrangeMeasure(
       }
       if (!best) break;
       usedPcs.add(mod12(best.midi));
-      add({ step, string: best.string, fret: best.fret, voice: 'harmony', midi: best.midi + capo, duration: 2 });
+      add({ step, string: best.string, fret: best.fret, voice: 'harmony', midi: best.midi + capo, duration: STEPS_PER_MEASURE / 4 });
     }
   }
 

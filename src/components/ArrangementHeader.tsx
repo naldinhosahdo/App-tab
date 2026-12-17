@@ -6,6 +6,7 @@ const SOURCE_LABEL: Record<Arrangement['source'], string> = {
   catalogo: 'Catálogo local',
   gerado: 'Progressão estimada',
   ia: 'API de IA',
+  transcricao: 'Transcrito do arquivo',
 };
 
 export function ArrangementHeader({ arrangement }: { arrangement: Arrangement }) {

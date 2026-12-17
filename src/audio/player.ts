@@ -1,3 +1,4 @@
+import type { Reference } from '../analysis/types';
 import type { Arrangement, TabNote, Voice } from '../types/music';
 import { GuitarSynth } from './synth';
 
@@ -33,6 +34,11 @@ export class TabPlayer {
   private startStep = 0;
   private queue: Array<{ step: number; time: number }> = [];
   private lastShown: number | null = null;
+  private reference: Reference | null = null;
+  /** MIDI de referência agrupado por passo global (tocado pelo sintetizador). */
+  private refSteps: Array<Array<{ midi: number; offset: number; dur: number; velocity: number }>> = [];
+  private refSource?: AudioBufferSourceNode;
+  private mix = { arrangement: 0.9, reference: 0 };
   playing = false;
 
   constructor(private readonly cb: PlayerCallbacks) {}
@@ -47,12 +53,37 @@ export class TabPlayer {
     this.bpm = arr.bpm;
   }
 
+  /** Original para comparação A/B: áudio do arquivo ou notas do MIDI. */
+  setReference(ref: Reference | null) {
+    this.stopReference();
+    this.reference = ref;
+    this.refSteps = [];
+    if (ref && !ref.audio) {
+      const stepSec = (60 / ref.bpm) * (4 / ref.stepsPerMeasure);
+      for (const n of ref.allNotes) {
+        const pos = (n.start - ref.t0) / stepSec;
+        const g = Math.floor(pos + 1e-6);
+        if (g < 0) continue;
+        (this.refSteps[g] ??= []).push({ midi: n.midi, offset: pos - g, dur: (n.end - n.start) / stepSec, velocity: n.velocity });
+      }
+    }
+  }
+
+  /** Volumes (0..1) do arranjo e do original. */
+  setMix(arrangement: number, reference: number) {
+    this.mix = { arrangement, reference };
+    this.synth?.setVolume(arrangement);
+    this.synth?.setReferenceVolume(reference);
+  }
+
   get totalSteps() {
     return this.steps.length;
   }
 
   setBpm(bpm: number) {
     this.bpm = Math.max(20, Math.min(300, bpm));
+    if (this.refSource && this.reference && this.synth)
+      this.refSource.playbackRate.setValueAtTime(this.bpm / this.reference.bpm, this.synth.ctx.currentTime);
   }
   setLoop(v: boolean) {
     this.loop = v;
@@ -76,7 +107,10 @@ export class TabPlayer {
    */
   async play(from = 0, to = this.totalSteps) {
     if (!this.totalSteps) return;
-    this.synth ??= new GuitarSynth();
+    if (!this.synth) {
+      this.synth = new GuitarSynth();
+      this.setMix(this.mix.arrangement, this.mix.reference);
+    }
     await this.synth.resume();
     this.stopTimers();
     this.startStep = Math.max(0, Math.min(from, this.totalSteps - 1));
@@ -85,6 +119,7 @@ export class TabPlayer {
     this.nextTime = this.synth.ctx.currentTime + 0.08;
     this.queue = [];
     this.playing = true;
+    this.startReference(this.startStep, this.nextTime);
     this.timer = window.setInterval(() => this.schedule(), TICK_MS);
     this.schedule();
     this.raf = requestAnimationFrame(this.draw);
@@ -111,7 +146,40 @@ export class TabPlayer {
     this.synth = undefined;
   }
 
+  /** Toca o áudio original a partir do ponto equivalente ao passo `step`. */
+  private startReference(step: number, when: number) {
+    this.stopReference();
+    const ref = this.reference;
+    if (!ref?.audio || !this.synth) return;
+    const rate = this.bpm / ref.bpm;
+    const stepSec = (60 / ref.bpm) * (4 / ref.stepsPerMeasure);
+    let offset = ref.t0 + step * stepSec;
+    let at = when;
+    if (offset < 0) {
+      at += -offset / rate;
+      offset = 0;
+    }
+    if (offset >= ref.audio.duration) return;
+    const src = this.synth.ctx.createBufferSource();
+    src.buffer = ref.audio;
+    src.playbackRate.value = rate;
+    src.connect(this.synth.refOut);
+    src.start(at, offset);
+    this.refSource = src;
+  }
+
+  private stopReference() {
+    try {
+      this.refSource?.stop();
+    } catch {
+      /* já parado */
+    }
+    this.refSource?.disconnect();
+    this.refSource = undefined;
+  }
+
   private stopTimers() {
+    this.stopReference();
     if (this.timer) clearInterval(this.timer);
     if (this.raf) cancelAnimationFrame(this.raf);
     this.timer = undefined;
@@ -124,6 +192,7 @@ export class TabPlayer {
       if (this.nextStep >= this.endStep) {
         if (!this.loop) return;
         this.nextStep = this.startStep;
+        this.startReference(this.startStep, this.nextTime);
       }
       const t = this.nextTime;
       const dur = this.stepSeconds;
@@ -137,6 +206,8 @@ export class TabPlayer {
           synth.pluck(n.midi, t, n.duration * dur, VELOCITY[n.voice]);
         }
       }
+      for (const r of this.refSteps[this.nextStep] ?? [])
+        synth.pluck(r.midi, t + r.offset * dur, Math.max(0.12, r.dur * dur), 0.35 + 0.4 * r.velocity, synth.refOut);
       const beatSteps = this.stepsPerMeasure / 4;
       if (this.metronome && this.nextStep % beatSteps === 0)
         synth.click(t, this.nextStep % this.stepsPerMeasure === 0);

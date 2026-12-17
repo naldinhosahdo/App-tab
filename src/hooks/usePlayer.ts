@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { TabPlayer } from '../audio/player';
+import type { Reference } from '../analysis/types';
 import type { Arrangement, Voice } from '../types/music';
 
 export interface PlayerState {
@@ -13,13 +14,14 @@ export interface PlayerState {
 
 const NO_MUTE: Record<Voice, boolean> = { bass: false, melody: false, harmony: false, percussion: false };
 
-export function usePlayer(arrangement: Arrangement | undefined) {
+export function usePlayer(arrangement: Arrangement | undefined, reference?: Reference) {
   const [playing, setPlaying] = useState(false);
   const [currentStep, setCurrentStep] = useState<number | null>(null);
   const [bpm, setBpmState] = useState(arrangement?.bpm ?? 90);
   const [loop, setLoopState] = useState(false);
   const [metronome, setMetronomeState] = useState(false);
   const [muted, setMutedState] = useState(NO_MUTE);
+  const [mix, setMixState] = useState({ arrangement: 0.9, reference: 0 });
   const resumeAt = useRef<number | null>(null);
   const playerRef = useRef<TabPlayer>();
 
@@ -44,6 +46,22 @@ export function usePlayer(arrangement: Arrangement | undefined) {
     setPlaying(false);
     resumeAt.current = null;
   }, [arrangement, player]);
+
+  useEffect(() => {
+    player.setReference(reference ?? null);
+    // sem referência: só o arranjo; com referência começa meio a meio
+    const next = reference ? { arrangement: 0.8, reference: 0.6 } : { arrangement: 0.9, reference: 0 };
+    player.setMix(next.arrangement, next.reference);
+    setMixState(next);
+  }, [reference, player]);
+
+  const setMix = useCallback(
+    (m: { arrangement: number; reference: number }) => {
+      player.setMix(m.arrangement, m.reference);
+      setMixState(m);
+    },
+    [player],
+  );
 
   const play = useCallback(
     async (fromStep?: number, toStep?: number) => {
@@ -101,6 +119,8 @@ export function usePlayer(arrangement: Arrangement | undefined) {
 
   return {
     state: { playing, currentStep, bpm, loop, metronome, muted } satisfies PlayerState,
+    mix,
+    setMix,
     play,
     pause,
     toggle,

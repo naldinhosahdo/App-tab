@@ -12,7 +12,9 @@ combinando ao mesmo tempo:
 
 Recursos:
 
-- 🔎 Busca por nome da música (ex.: *Despacito*), com sugestões
+- 🎧 **Arranjo a partir do áudio ou MIDI da música** — o app escuta o arquivo, transcreve as notas e monta a
+  tablatura em cima delas, com **validação contra o original** (veja abaixo)
+- 🔎 Busca por nome da música (ex.: *Despacito*), com sugestões — *só harmonia; a melodia é inventada*
 - 🎼 Estilos **Pop/Folk, Reggaeton/Latin, Balada e Bossa nova** e 3 níveis de dificuldade
 - 🎹 Acordes exibidos acima da tablatura (opcional)
 - ▶️ Reprodutor com síntese de violão no navegador, **controle de BPM ao vivo**, repetição, metrônomo,
@@ -48,6 +50,50 @@ Atalho: **barra de espaço** toca/pausa.
 
 ---
 
+## Arranjo fiel: a partir do áudio ou do MIDI
+
+Pela **busca por nome**, o app só conhece tom, andamento e acordes — a melodia é inventada e **não**
+corresponde à música. Para um arranjo fiel use a aba **“Arranjar a partir do áudio / MIDI”**:
+
+| Arquivo | O que acontece | Fidelidade esperada |
+|---|---|---|
+| **MIDI (.mid)** | lê as notas exatas; você escolhe a faixa da melodia | melodia e ritmo exatos |
+| **Áudio (MP3, WAV, OGG, M4A)** | o modelo **Basic Pitch** (Spotify, Apache-2.0) transcreve as notas **no seu navegador**; o app detecta andamento, início do compasso, tom, acordes e a linha melódica | alta em gravações limpas (violão/piano + voz); menor em mixagens densas |
+
+O arquivo **não sai do seu computador** (não há upload). Use gravações que você tem direito de usar.
+
+### Validação contra o original
+
+Depois de arranjar, o painel **“Validação contra o original”** mostra:
+
+- **Notas da melodia idênticas** — cada nota da melodia do original tem que estar no mesmo instante da
+  tablatura, com a mesma altura (conta também “outra oitava” e “diferentes”);
+- **Semelhança harmônica** — tempo a tempo, as notas do violão × as notas de todos os instrumentos do original;
+- **Precisão rítmica** — distância entre o instante real de cada nota e a posição dela na tablatura
+  (acusa andamento ou início de compasso errados);
+- nota por **compasso** (marcada na própria tablatura) e a lista dos compassos mais diferentes;
+- **escuta A/B**: o original toca **sincronizado** com o arranjo, com volume separado (“só original”,
+  “os dois juntos”, “só arranjo”) — inclusive com o BPM reduzido para estudo.
+
+Se algo estiver deslocado, corrija o **andamento** (÷2, ×2 ou valor exato) ou o **início do compasso 1**
+(± 1 tempo) e a validação é recalculada na hora.
+
+**Limites honestos:** em áudio, o “original” é o que o modelo de transcrição ouviu. Com voz, bateria e
+vários instrumentos misturados, algumas notas da melodia podem ser confundidas — por isso a escuta A/B é
+a palavra final. Para resultado exato, use um MIDI da música. E um único violão não reproduz uma produção
+inteira: o objetivo é que **melodia, acordes e ritmo** sejam os do original.
+
+### Como foi testado
+
+`src/analysis/__tests__` usa um **gabarito** (Ode à Alegria, domínio público: melodia + baixo + acordes,
+começando fora do tempo zero e com imprecisões de ±15 ms) e verifica: andamento (±1 BPM), início do
+compasso (±50 ms), tom (mesmo com harmônicos), acordes (>85% iguais), melodia (>95% idêntica), MIDI
+(100% idêntica) e que a validação **acusa** andamento ou início de compasso errados. O mesmo gabarito
+renderizado em WAV e transcrito pelo modelo no navegador resultou em 96 BPM, compasso em 0,43 s,
+16/16 acordes e 62/62 notas da melodia idênticas ao gabarito.
+
+---
+
 ## Estrutura do projeto
 
 ```
@@ -64,6 +110,14 @@ src/
 │   ├── melodyNotation.ts     #   notação compacta de melodia ("E4:2 F4:2 | G4:4")
 │   ├── layout.ts             #   colunas da tablatura (UI e exportação)
 │   └── __tests__/            #   testes de tocabilidade
+├── analysis/                 # Transcrição e validação (arquivo → arranjo fiel)
+│   ├── loaders.ts            #   áudio (Basic Pitch no navegador) e MIDI (@tonejs/midi)
+│   ├── tempo.ts              #   andamento e início do compasso
+│   ├── harmony.ts            #   croma, tonalidade, acordes
+│   ├── melody.ts             #   linha melódica (mixagem ou faixa MIDI)
+│   ├── buildFromTranscription.ts  # transcrição → SongSpec → arranjo
+│   ├── validation.ts         #   relatório arranjo × original
+│   └── __tests__/            #   testes com gabarito
 ├── data/catalog.ts           # Catálogo local de demonstração
 ├── services/ai/              # Camada de provedores (ponto de integração com IA)
 │   ├── types.ts              #   interface ArrangementProvider
@@ -75,11 +129,13 @@ src/
 │   ├── synth.ts              # Síntese Karplus-Strong (corda) + percussão, via Web Audio
 │   └── player.ts             # Agendador com lookahead, BPM ao vivo, loop, mute por voz
 ├── export/                   # text.ts (ASCII), pdf.ts (jsPDF sob demanda), download.ts
-├── hooks/                    # useArrangement, usePlayer
-├── components/               # SearchPanel, ArrangementHeader, PlayerControls, TabView, Legend, ExportMenu
+├── hooks/                    # useArrangement, useImport, usePlayer
+├── components/               # SearchPanel, ImportPanel, ValidationPanel, PlayerControls, TabView…
 ├── App.tsx
 └── styles.css
 ```
+
+O modelo de transcrição fica em `public/models/basic-pitch/` (≈0,9 MB, carregado só quando você importa um áudio).
 
 O fluxo é sempre:
 

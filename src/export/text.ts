@@ -20,7 +20,7 @@ export function arrangementToText(arr: Arrangement, opts: TextOptions): string {
   out.push(`Estilo: ${STYLE_LABELS[arr.style]}   Dificuldade: ${DIFFICULTY_LABELS[arr.difficulty]}`);
   out.push('');
   out.push('Legenda: números = casas | x = golpe percussivo (caixa: polegar/palma');
-  out.push('         batendo nas cordas graves e no tampo) | cada coluna = 1 colcheia');
+  out.push(`         batendo nas cordas graves e no tampo) | cada coluna = 1 ${arr.stepsPerMeasure === 16 ? 'semicolcheia' : 'colcheia'}`);
   out.push('');
 
   for (let i = 0; i < arr.measures.length; i += perLine) {

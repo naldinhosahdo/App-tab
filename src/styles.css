@@ -135,7 +135,7 @@ h1, h2 { margin: 0; letter-spacing: -0.01em; }
 .tags li span { color: var(--muted); margin-right: 4px; }
 .tag--catalogo { color: #93c5fd; }
 .tag--gerado { color: #fcd34d; }
-.tag--ia { color: #86efac; }
+.tag--ia, .tag--transcricao { color: #86efac; }
 .arr-header__notes { margin: 0; padding: 10px 12px 10px 28px; background: #f59e0b12; border: 1px solid #f59e0b33; border-radius: 10px; font-size: .86rem; color: #fde68a; }
 
 /* ---------- reprodutor ---------- */
@@ -170,7 +170,7 @@ h1, h2 { margin: 0; letter-spacing: -0.01em; }
 
 .tab {
   display: grid; gap: 14px 0;
-  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--steps) * 28px + 46px), 1fr));
 }
 .measure {
   position: relative; padding: 4px 0 8px; cursor: pointer; border-right: 2px solid var(--string);
@@ -226,3 +226,51 @@ h1, h2 { margin: 0; letter-spacing: -0.01em; }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation-duration: 0s !important; }
 }
+
+/* ---------- importação e validação ---------- */
+.small { font-size: .82rem; margin: 0; }
+.row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.segmented--big { justify-self: start; }
+.segmented--big button { padding: 9px 16px; font-size: .95rem; }
+.notice { margin: 0; padding: 10px 14px; border-radius: 10px; background: #f59e0b12; border: 1px solid #f59e0b33; color: #fde68a; font-size: .88rem; }
+.drop {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  border: 2px dashed var(--border); border-radius: 12px; padding: 18px; background: var(--bg-2);
+  transition: border-color .15s, background .15s;
+}
+.drop.is-drag { border-color: var(--accent); background: #f59e0b10; }
+.drop p { margin: 4px 0 0; font-size: .88rem; }
+.progress { display: flex; align-items: center; gap: 12px; font-size: .88rem; color: var(--muted); }
+.progress .player__bar { flex: 1; }
+.error-inline { color: #fecaca; background: #2a1215; border: 1px solid #7f1d1d; border-radius: 10px; padding: 10px 12px; }
+.adjust { display: grid; gap: 12px; border-top: 1px solid var(--border); padding-top: 14px; }
+.adjust__head { display: flex; gap: 12px; flex-wrap: wrap; align-items: baseline; }
+.adjust__grid { display: flex; flex-wrap: wrap; gap: 14px 24px; }
+.adjust__grid label { display: grid; gap: 6px; font-size: .85rem; color: var(--muted); }
+.adjust__grid input, .adjust__grid select {
+  background: var(--bg-2); border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; width: 92px; color: var(--text);
+}
+.adjust__grid select { width: auto; max-width: 340px; }
+
+.validation { display: grid; gap: 14px; border-color: #3b4458; }
+.validation__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.validation h3 { margin: 0; font-size: 1.1rem; }
+.score { font-weight: 700; border-radius: 999px; padding: 4px 12px; font-size: .9rem; }
+.score--good { background: #14532d; color: #bbf7d0; }
+.score--warn { background: #713f12; color: #fde68a; }
+.score--bad { background: #7f1d1d; color: #fecaca; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.kpis > div { background: var(--bg-2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; display: grid; gap: 2px; }
+.kpis b { font-size: 1.7rem; line-height: 1.1; }
+.kpis span { font-size: .88rem; }
+.kpis small { color: var(--muted); font-size: .76rem; }
+.mixer { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; }
+.mixer label { display: inline-flex; align-items: center; gap: 8px; font-size: .88rem; }
+.mixer input[type='range'] { accent-color: var(--accent); width: 140px; }
+.worst { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: .85rem; }
+.chip--bad { border-color: #b91c1c; color: #fecaca; }
+.chip--warn { border-color: #a16207; color: #fde68a; }
+.chip--good { border-color: #15803d; color: #bbf7d0; }
+.measure__score { margin-left: auto; margin-right: 6px; font-size: .66rem; padding: 0 6px; }
+.measure--bad { box-shadow: inset 0 -3px 0 #b91c1c; }
+.measure--warn { box-shadow: inset 0 -3px 0 #a16207; }

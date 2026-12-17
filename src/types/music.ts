@@ -35,7 +35,7 @@ export interface Measure {
   notes: TabNote[];
 }
 
-export type ArrangementSource = 'catalogo' | 'gerado' | 'ia';
+export type ArrangementSource = 'catalogo' | 'gerado' | 'ia' | 'transcricao';
 
 export interface Arrangement {
   id: string;
@@ -88,6 +88,8 @@ export interface SongSpec {
   bpm: number;
   style?: Style;
   capo?: number;
+  /** 8 = colcheias (padrão); 16 = semicolcheias (usado em transcrições). */
+  stepsPerMeasure?: number;
   sections: SectionSpec[];
 }
 

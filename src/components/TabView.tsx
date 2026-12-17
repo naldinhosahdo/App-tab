@@ -2,15 +2,18 @@ import { memo, useEffect, useMemo, useRef } from 'react';
 import { measureColumns, type TabColumn } from '../engine/layout';
 import { STRING_LABELS } from '../music/fretboard';
 import type { Arrangement, Measure } from '../types/music';
+import { scoreClass } from './ValidationPanel';
 
 interface Props {
   arrangement: Arrangement;
   showChords: boolean;
   currentStep: number | null;
   onMeasureClick: (index: number) => void;
+  /** Fidelidade de cada compasso ao original (0..1), quando houver validação. */
+  measureScores?: (number | null)[];
 }
 
-export function TabView({ arrangement, showChords, currentStep, onMeasureClick }: Props) {
+export function TabView({ arrangement, showChords, currentStep, onMeasureClick, measureScores }: Props) {
   const spm = arrangement.stepsPerMeasure;
   const columns = useMemo(
     () => arrangement.measures.map((m) => measureColumns(m, spm)),
@@ -38,6 +41,7 @@ export function TabView({ arrangement, showChords, currentStep, onMeasureClick }
           showChords={showChords}
           activeStep={i === activeMeasure ? currentStep! % spm : null}
           onClick={onMeasureClick}
+          score={measureScores?.[i] ?? null}
         />
       ))}
     </div>
@@ -50,12 +54,13 @@ interface MeasureProps {
   showChords: boolean;
   activeStep: number | null;
   onClick: (index: number) => void;
+  score: number | null;
 }
 
-const MeasureView = memo(function MeasureView({ measure, columns, showChords, activeStep, onClick }: MeasureProps) {
+const MeasureView = memo(function MeasureView({ measure, columns, showChords, activeStep, onClick, score }: MeasureProps) {
   return (
     <div
-      className={`measure ${measure.section ? 'measure--section' : ''} ${activeStep !== null ? 'is-active' : ''}`}
+      className={`measure ${measure.section ? 'measure--section' : ''} ${activeStep !== null ? 'is-active' : ''} ${score !== null ? `measure--${scoreClass(score)}` : ''}`}
       data-measure={measure.index}
       role="button"
       tabIndex={0}
@@ -66,6 +71,11 @@ const MeasureView = memo(function MeasureView({ measure, columns, showChords, ac
       <div className="measure__top">
         <span className="measure__num">{measure.index + 1}</span>
         {measure.section && <span className="measure__section">{measure.section}</span>}
+        {score !== null && (
+          <span className={`measure__score score--${scoreClass(score)}`} title="Fidelidade ao original">
+            {Math.round(score * 100)}%
+          </span>
+        )}
       </div>
       {showChords && (
         <div className="measure__chords">

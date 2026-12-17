@@ -63,36 +63,7 @@ export function SearchPanel({ loading, options, onOptionsChange, onSearch }: Pro
         </button>
       </form>
 
-      <div className="search__options">
-        <label>
-          Estilo
-          <select
-            value={options.style}
-            onChange={(e) => onOptionsChange({ ...options, style: e.target.value as StyleOption })}
-          >
-            <option value="auto">Automático</option>
-            {Object.entries(STYLE_LABELS).map(([k, v]) => (
-              <option key={k} value={k}>
-                {v}
-              </option>
-            ))}
-          </select>
-        </label>
-        <div className="segmented" role="radiogroup" aria-label="Dificuldade">
-          {(Object.keys(DIFFICULTY_LABELS) as Difficulty[]).map((d) => (
-            <button
-              key={d}
-              type="button"
-              role="radio"
-              aria-checked={options.difficulty === d}
-              className={options.difficulty === d ? 'is-active' : ''}
-              onClick={() => onOptionsChange({ ...options, difficulty: d })}
-            >
-              {DIFFICULTY_LABELS[d]}
-            </button>
-          ))}
-        </div>
-      </div>
+      <OptionsBar options={options} onChange={onOptionsChange} />
 
       <div className="search__examples">
         <span>Experimente:</span>
@@ -103,5 +74,38 @@ export function SearchPanel({ loading, options, onOptionsChange, onSearch }: Pro
         ))}
       </div>
     </section>
+  );
+}
+
+/** Estilo e dificuldade — compartilhado pela busca e pela importação. */
+export function OptionsBar({ options, onChange }: { options: ArrangeOptions; onChange: (o: ArrangeOptions) => void }) {
+  return (
+    <div className="search__options">
+      <label>
+        Estilo
+        <select value={options.style} onChange={(e) => onChange({ ...options, style: e.target.value as StyleOption })}>
+          <option value="auto">Automático</option>
+          {Object.entries(STYLE_LABELS).map(([k, v]) => (
+            <option key={k} value={k}>
+              {v}
+            </option>
+          ))}
+        </select>
+      </label>
+      <div className="segmented" role="radiogroup" aria-label="Dificuldade">
+        {(Object.keys(DIFFICULTY_LABELS) as Difficulty[]).map((d) => (
+          <button
+            key={d}
+            type="button"
+            role="radio"
+            aria-checked={options.difficulty === d}
+            className={options.difficulty === d ? 'is-active' : ''}
+            onClick={() => onChange({ ...options, difficulty: d })}
+          >
+            {DIFFICULTY_LABELS[d]}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }

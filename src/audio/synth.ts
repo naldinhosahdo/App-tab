@@ -8,6 +8,8 @@ import { midiToFrequency } from '../music/theory';
 export class GuitarSynth {
   readonly ctx: AudioContext;
   private readonly out: GainNode;
+  /** Saída separada para a referência (original), com volume próprio. */
+  readonly refOut: GainNode;
   private readonly buffers = new Map<number, { buffer: AudioBuffer; rate: number }>();
   private noise?: AudioBuffer;
 
@@ -20,6 +22,13 @@ export class GuitarSynth {
     this.out = this.ctx.createGain();
     this.out.gain.value = 0.9;
     this.out.connect(comp).connect(this.ctx.destination);
+    this.refOut = this.ctx.createGain();
+    this.refOut.gain.value = 0;
+    this.refOut.connect(this.ctx.destination);
+  }
+
+  setReferenceVolume(v: number) {
+    this.refOut.gain.setTargetAtTime(v, this.ctx.currentTime, 0.02);
   }
 
   async resume() {
@@ -58,7 +67,7 @@ export class GuitarSynth {
     return entry;
   }
 
-  pluck(midi: number, time: number, durationSec: number, velocity = 0.7) {
+  pluck(midi: number, time: number, durationSec: number, velocity = 0.7, dest: AudioNode = this.out) {
     const { buffer, rate } = this.stringBuffer(midi);
     const src = this.ctx.createBufferSource();
     src.buffer = buffer;
@@ -68,7 +77,7 @@ export class GuitarSynth {
     g.gain.setValueAtTime(velocity, time);
     g.gain.setValueAtTime(velocity, end);
     g.gain.exponentialRampToValueAtTime(0.0008, end + 0.09);
-    src.connect(g).connect(this.out);
+    src.connect(g).connect(dest);
     src.start(time);
     src.stop(end + 0.1);
   }

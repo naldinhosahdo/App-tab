@@ -8,7 +8,7 @@ const HINTS: Record<Voice, string> = {
   percussion: 'x = golpe de polegar/palma nas cordas graves e no tampo (caixa)',
 };
 
-export function Legend() {
+export function Legend({ stepsPerMeasure = 8 }: { stepsPerMeasure?: number }) {
   return (
     <ul className="legend">
       {(Object.keys(VOICE_LABELS) as Voice[]).map((v) => (
@@ -17,7 +17,7 @@ export function Legend() {
           <strong>{VOICE_LABELS[v]}</strong> <span className="muted">{HINTS[v]}</span>
         </li>
       ))}
-      <li className="muted">Cada coluna = 1 colcheia · clique num compasso para tocar a partir dele</li>
+      <li className="muted">Cada coluna = 1 {stepsPerMeasure === 16 ? 'semicolcheia' : 'colcheia'} · clique num compasso para tocar a partir dele</li>
     </ul>
   );
 }

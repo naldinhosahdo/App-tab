@@ -100,7 +100,9 @@ const TABLE: Record<Style, StyleTable> = {
   },
 };
 
-export function getPattern(style: Style, difficulty: Difficulty): StylePattern {
+/** Padrões escritos em colcheias; `stepsPerMeasure` 16 dobra a resolução. */
+export function getPattern(style: Style, difficulty: Difficulty, stepsPerMeasure = 8): StylePattern {
+  const k = stepsPerMeasure / 8;
   const t = TABLE[style];
   const rhythms =
     difficulty === 'facil'
@@ -112,11 +114,11 @@ export function getPattern(style: Style, difficulty: Difficulty): StylePattern {
   return {
     style,
     label: STYLE_LABELS[style],
-    bass: t.bass[difficulty],
-    percussion: t.percussion[difficulty],
+    bass: t.bass[difficulty].map((b) => ({ ...b, step: b.step * k })),
+    percussion: t.percussion[difficulty].map((s) => s * k),
     percussionStrings: [4, 5, 6],
-    fills: t.fills[difficulty],
+    fills: t.fills[difficulty].map((s) => s * k),
     fillVoices: difficulty === 'avancado' ? 2 : 1,
-    melodyRhythms: rhythms,
+    melodyRhythms: rhythms.map((r) => r.map((s) => s * k)),
   };
 }
