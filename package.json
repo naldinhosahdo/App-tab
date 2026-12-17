@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@spotify/basic-pitch": "^1.0.1",
+    "@tensorflow/tfjs": "^3.21.0",
     "@tonejs/midi": "^2.0.28",
     "jspdf": "^4.2.1",
     "react": "^18.3.1",

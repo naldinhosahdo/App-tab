@@ -135,7 +135,7 @@ src/
 └── styles.css
 ```
 
-O modelo de transcrição fica em `public/models/basic-pitch/` (≈0,9 MB, carregado só quando você importa um áudio).
+O modelo de transcrição fica em `public/models/basic-pitch/` (pesos em base64 num `.txt`, para funcionar em qualquer hospedagem; carregado só quando você importa um áudio). Ao atualizar o pacote `@spotify/basic-pitch`, rode `node scripts/prepare-model.mjs`.
 
 O fluxo é sempre:
 

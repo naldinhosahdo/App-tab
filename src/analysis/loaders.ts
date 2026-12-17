@@ -11,6 +11,34 @@ export function isMidiFile(file: File) {
 }
 
 /**
+ * Carrega o modelo Basic Pitch. Os pesos ficam em base64 num arquivo .txt
+ * (gerado por scripts/prepare-model.mjs) para funcionar em qualquer hospedagem.
+ */
+async function loadModel() {
+  const tf = await import('@tensorflow/tfjs');
+  const base = `${import.meta.env.BASE_URL}models/basic-pitch/`;
+  const [manifest, b64] = await Promise.all([
+    fetch(`${base}model.json`).then((r) => r.json()),
+    fetch(`${base}weights.b64.txt`).then((r) => r.text()),
+  ]);
+  const bin = atob(b64.trim());
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return tf.loadGraphModel(
+    tf.io.fromMemory({
+      modelTopology: manifest.modelTopology,
+      weightSpecs: manifest.weightsManifest.flatMap((g: { weights: unknown[] }) => g.weights),
+      weightData: bytes.buffer,
+      format: manifest.format,
+      generatedBy: manifest.generatedBy,
+      convertedBy: manifest.convertedBy,
+      signature: manifest.signature,
+      userDefinedMetadata: manifest.userDefinedMetadata,
+    }),
+  );
+}
+
+/**
  * Transcreve um arquivo de áudio NO NAVEGADOR com o modelo Basic Pitch
  * (Spotify, Apache-2.0). O arquivo nunca sai do computador do usuário.
  */
@@ -41,8 +69,8 @@ export async function transcribeAudioFile(file: File, onProgress: ProgressFn): P
   const mono = (await offline.startRendering()).getChannelData(0);
 
   onProgress('Carregando o modelo de transcrição…', 0);
-  const bp = await import('@spotify/basic-pitch');
-  const model = new bp.BasicPitch(`${import.meta.env.BASE_URL}models/basic-pitch/model.json`);
+  const [bp, graph] = await Promise.all([import('@spotify/basic-pitch'), loadModel()]);
+  const model = new bp.BasicPitch(Promise.resolve(graph));
   const frames: number[][] = [];
   const onsets: number[][] = [];
   const contours: number[][] = [];
